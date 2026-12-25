@@ -65,7 +65,7 @@ $status=!$row['used']?'Unused':($pending?($paused?'Paused':'Needs approval'):(!$
 <input type="hidden" name="id" value="<?= $row['id'] ?>"><?php if($pending): ?><button name="action" value="approve">Approve</button> <?php endif ?><button class="sub revoke" name="action" value="revoke">Revoke</button></form></div>
 <?php endforeach ?>
 </div></section>
-<?php require __DIR__.'/log-view.php' ?>
+<?php require __DIR__.'/log-view.php'; require __DIR__.'/trace-view.php' ?>
 </main>
 <script>
 function mode(){

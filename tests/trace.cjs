@@ -34,7 +34,7 @@ function browser(){
   const v=browser();await v('/');assert.equal((await v('/?enter=1',{action:'login',key:code})).status,303);
   return {v,id:JSON.parse(db('SELECT id FROM passes ORDER BY rowid DESC LIMIT 1'))[0].id};
  };
- const a=await invite('Priya Sharma (Acme)'),b=await invite('Wolfeschlegelsteinhausen B. (32)');
+ const a=await invite('Reviewer One (Acme)'),b=await invite('A Long Reviewer Name Here (32ch)');
  const get=async(v,q)=>{const t=Date.now(),r=await v('/?'+q);assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');return [Buffer.from(await r.arrayBuffer()),Date.now()-t]};
  let slow=0,count=0;
  const metas=fs.readdirSync(dir+'/guard-private/proofs/sample').filter(f=>/-(desktop|phone)\.json$/.test(f));
@@ -53,10 +53,10 @@ function browser(){
  await o('/manage/',{action:'revoke',id:a.id});
  assert.equal((await a.v('/?'+q)).status,403);
  let page=await text('/manage/?find='+a.id);
- assert.match(page.split('id="log"')[1],/Priya Sharma \(Acme\)[\s\S]*Revoked/);
- assert.doesNotMatch(page.split('id="sessions"')[1].split('id="log"')[0],/Priya/);
+ assert.match(page.split('id="log"')[1],/Reviewer One \(Acme\)[\s\S]*Revoked/);
+ assert.doesNotMatch(page.split('id="sessions"')[1].split('id="log"')[0],/Reviewer One/);
  db(`UPDATE passes SET expires=${Math.floor(Date.now()/1000)-5} WHERE id='${b.id}'`);
- assert.match((await text('/manage/?find=wolfe')).split('id="log"')[1],/Expired/);
+ assert.match((await text('/manage/?find=long reviewer')).split('id="log"')[1],/Expired/);
  assert.match(await text('/manage/?find=%25'),/No invitation matches/);
  for(const s of ['DELETE FROM invitations',"UPDATE invitations SET label='x'"])assert.match(db(s),/permanent/);
  // Deleting a pass directly, as other code might, is still recorded.

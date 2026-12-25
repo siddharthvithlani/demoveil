@@ -108,6 +108,7 @@ if ($action==='login' && ($root || $isOwnerPage)) {
 }
 if ($isOwnerPage) {
     if (!$admin) { require __DIR__.'/login.php'; exit; }
+    if($action==='trace'||isset($_GET['original'])){ require __DIR__.'/trace.php'; exit; }
     if ($action==='logout') {
         sql('DELETE FROM admins WHERE session=?',[$adminHash]);
         cookie(OWNER,'',1);

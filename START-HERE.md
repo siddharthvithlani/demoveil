@@ -115,17 +115,25 @@ A review pauses when browsing looks robotic. The dashboard shows an alert, and t
 
 ## Tracing a leaked image
 
-1. Read the name or the 10-character ID printed across the image. Any one mark is enough.
-2. In the dashboard, open **Invitation log** and search for it. Ended, revoked and expired invitations stay there.
-3. Give each person their own invitation. A code shared by a team traces only to the team.
+Every picture carries two marks: the reviewer's name and ID, printed across it, and a hidden pattern of slightly lighter and darker cells.
 
-The log and watermark key live in `demo-v2.sqlite` in the private folder. Back it up, keep it when updating, and never publish it. Deleting it loses the history. Invitations deleted by version 2.0 cannot be recovered.
+1. Read the name or the 10-character ID. Any one mark is enough. In the dashboard, open **Invitation log** and search for it. Ended, revoked and expired invitations stay there.
+2. If the name was painted over or cropped out, open **Trace a leaked picture** in the dashboard. Choose the picture and the website, and the page if you know it. It names the invitation, or says that it cannot tell. It takes a few seconds for one page, and longer for every page.
+3. If it finds nothing, choose the page yourself, crop away anything that is not the demo, crop to a part with no paint on it, or use a sharper copy.
+4. Give each person their own invitation. A result shows whose invitation the picture came from, not who passed it on.
+
+The log and the key for both marks live in `demo-v2.sqlite` in the private folder. Back it up, keep it when updating, and never publish it. Without it, no picture can be traced. Also keep the picture folder that you used for a demo. The hidden mark is read by comparing with those exact pictures, so taking new ones means old leaks can no longer be traced this way. Invitations deleted by version 2.0 cannot be recovered.
+
+In tests on the sample site, the hidden mark still named the right reviewer after the printed names were erased perfectly, and after JPEG at quality 40, shrinking to a fifth, a blur of 4 pixels, changed colours, and a crop of 600 by 500 pixels. When two reviewers' pictures were averaged together, it named both. Unmarked pictures named nobody.
 
 What the marks do not stop, including for someone who has read this source code:
 
-- Painting over the marks by hand or with an AI retouching tool, or cropping to an area between marks. Such an image may no longer be traceable.
-- Estimating a mark's position and strength from the image and subtracting it. The private key means they must work this out for each mark. It does not make it impossible.
-- Rebuilding the design from what they see. Nothing from the original image is left to trace.
+- Rebuilding the design from what they see, or having an AI tool redraw the whole picture. Nothing from the original picture is left to trace.
+- Heavy damage: large blocks of paint, strong added noise, or turning the picture by more than about a degree. These defeat the reader but also show on the picture.
+- Small pieces. Crops under about 300 by 200 pixels, or of a plain area with no text or images, often cannot be placed.
+- Photos of a screen taken at an angle.
+- Flattening plain backgrounds to a single colour removes the hidden mark there. It stays in photos and detailed areas.
+- The interactive stream has the printed names only, not the hidden mark.
 - In the interactive stream, comparing frames where content moves separately from the page, such as animations and carousels.
 
 
