@@ -23,6 +23,7 @@ function key(p,used){
   let k=base;for(let n=2;used.has(k);n++)k=base+'-'+n;
   return k;
 }
+const webpWidth=b=>b.toString('latin1',12,16)==='VP8X'?b.readUIntLE(24,3)+1:b.toString('latin1',12,16)==='VP8L'?(b.readUInt16LE(21)&0x3fff)+1:b.readUInt16LE(26)&0x3fff;
 (async()=>{
   const dir=isUrl?null:fs.realpathSync(source), conf=dir?files.settings(dir):null;
   const browser=await chromium.launch({headless:true,chromiumSandbox:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:'chrome'})});
@@ -75,7 +76,7 @@ function key(p,used){
     if(!found.size)throw Error('The first page did not load.');
     await Promise.all(Object.entries(layouts).map(async([label,l])=>{
       const ctx=await context(l),page=await ctx.newPage();
-      const cdp=await ctx.newCDPSession(page);
+      const cdp=await ctx.newCDPSession(page),zoom={};
       for(const item of found.values()){
         if(!await visit(page,item.url))throw Error('Could not reload '+item.url);
         const info=await page.evaluate(()=>{
@@ -97,9 +98,14 @@ function key(p,used){
         });
         const links=[],tiles=[],parts=[];
         const save=async(clip,whole=true)=>{
-          const shot=await cdp.send('Page.captureScreenshot',{format:'webp',quality:82,captureBeyondViewport:whole,clip:{x:0,width:info.width,scale:1,...clip}});
-          fs.writeFileSync(path.join(temp,`${item.key}-${label}-${tiles.length}.webp`),Buffer.from(shot.data,'base64'));
-          tiles.push([info.width*l.scale,clip.height*l.scale]);
+          const take=async zoom=>Buffer.from((await cdp.send('Page.captureScreenshot',{format:'webp',quality:82,captureBeyondViewport:whole,clip:{x:0,width:info.width,scale:zoom,...clip}})).data,'base64');
+          // Some Chrome versions ignore the screen density here, so check the real size and zoom if needed.
+          const wide=info.width*l.scale;
+          let shot=await take(zoom[whole]||1);
+          if(webpWidth(shot)!==wide){zoom[whole]=(zoom[whole]||1)*wide/webpWidth(shot);shot=await take(zoom[whole])}
+          if(webpWidth(shot)!==wide)throw Error(`${item.key} ${label}: the picture is ${webpWidth(shot)} wide instead of ${wide}.`);
+          fs.writeFileSync(path.join(temp,`${item.key}-${label}-${tiles.length}.webp`),shot);
+          tiles.push([wide,clip.height*l.scale]);
         };
         let made=0;
         const plain=async(from,to)=>{
