@@ -48,7 +48,7 @@ main a:hover,main a:focus-visible{outline:2px solid #da3438;background:#ff616117
 </style></head>
 <body>
 <header><strong>Private review</strong><small><?= h($mark) ?></small>
-<form action="/" method="get">
+<form action="<?= BASE ?>/" method="get">
 <select aria-label="Page" name="page" onchange="this.form.submit()">
 <?php foreach($pages as $key=>$title): ?><option value="<?= $key ?>" <?= $key===$page?'selected':'' ?>><?= h($title) ?></option><?php endforeach ?>
 </select>
@@ -59,11 +59,11 @@ main a:hover,main a:focus-visible{outline:2px solid #da3438;background:#ff616117
 <div id="hint">Page links work in this visual preview. Forms and animations are shown as images.</div>
 <main aria-label="<?= h($pages[$page]) ?> design">
 <?php foreach($data['tiles'] as $i=>[$w,$height]): ?>
-<img src="/?page=<?= $page ?>&amp;size=<?= $layout ?>&amp;tile=<?= $i ?>" width="<?= $w ?>" height="<?= $height ?>" alt="<?= $i===0?h($pages[$page]).' visual preview':'' ?>" <?= $i>1?'loading="lazy"':'' ?>>
+<img src="<?= BASE ?>/?page=<?= $page ?>&amp;size=<?= $layout ?>&amp;tile=<?= $i ?>" width="<?= $w ?>" height="<?= $height ?>" alt="<?= $i===0?h($pages[$page]).' visual preview':'' ?>" <?= $i>1?'loading="lazy"':'' ?>>
 <?php endforeach ?>
 <?php foreach($data['links'] as $link):
     if (!isset($pages[$link['to']])) continue;
-    $dest='/?page='.$link['to'].'&size='.$layout.($link['anchor']?'&section='.rawurlencode($link['anchor']):'');
+    $dest=BASE.'/?page='.$link['to'].'&size='.$layout.($link['anchor']?'&section='.rawurlencode($link['anchor']):'');
 ?>
 <a href="<?= h($dest) ?>" aria-label="<?= h($pages[$link['to']]) ?>" style="left:<?= $link['x']*100 ?>%;top:<?= $link['y']*100 ?>%;width:<?= $link['w']*100 ?>%;height:<?= $link['h']*100 ?>%"></a>
 <?php endforeach ?>

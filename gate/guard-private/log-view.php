@@ -10,7 +10,7 @@ $when=static fn(?int $t): string => $t?prettyTime($t,'d M Y, H:i'):'Not recorded
 </style>
 <section class="card" id="log"><h2>Invitation log</h2>
 <p>Every invitation stays here after it ends. If an image leaks, search for the name or ID printed on it.</p>
-<form class="find" method="get" action="/manage/#log"><input type="search" name="find" value="<?= h($find) ?>" maxlength="64" aria-label="Name or invitation ID" placeholder="Name or invitation ID"><button>Search</button><?php if($find!==''): ?><a href="/manage/#log">Show all</a><?php endif ?></form>
+<form class="find" method="get" action="<?= BASE ?>/manage/#log"><input type="search" name="find" value="<?= h($find) ?>" maxlength="64" aria-label="Name or invitation ID" placeholder="Name or invitation ID"><button>Search</button><?php if($find!==''): ?><a href="<?= BASE ?>/manage/#log">Show all</a><?php endif ?></form>
 <?php if(!$log): ?><p><?= $find===''?'No invitations yet.':'No invitation matches. Check the ID on the image character by character.' ?></p>
 <?php else: ?>
 <table class="log"><thead><tr><th>Reviewer</th><th>Review</th><th>Created</th><th>Code used</th><th>Ended</th></tr></thead><tbody>

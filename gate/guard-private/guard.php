@@ -1,8 +1,15 @@
 <?php
 declare(strict_types=1);
-const OWNER = '__Host-guardOwner';
-const VIEWER = '__Host-guardViewer';
-const FORM = '__Host-guardForm';
+// The folder this installation answers in: '' at the root of a hostname, '/review' for example.com/review/.
+define('BASE',(static function(): string {
+    $dir=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??''))),'/');
+    return preg_match('~^(/[A-Za-z0-9._-]+)+$~D',$dir) && basename((string)$_SERVER['SCRIPT_NAME'])==='index.php' &&
+        str_starts_with($_SERVER['REQUEST_URI'],$dir.'/')?$dir:'';
+})());
+// Browsers only accept __Host- cookies for a whole hostname. In a folder, the cookies stay limited to that folder.
+define('OWNER',(BASE===''?'__Host-':'__Secure-').'guardOwner');
+define('VIEWER',(BASE===''?'__Host-':'__Secure-').'guardViewer');
+define('FORM',(BASE===''?'__Host-':'__Secure-').'guardForm');
 const TTL = [30=>'30 minutes',120=>'2 hours',480=>'8 hours',1440=>'24 hours'];
 
 function stop(int $status, string $message='Unavailable'): never {
@@ -15,10 +22,10 @@ function param(string $key): string { return is_string($_GET[$key] ?? null) ? $_
 function digest(string $s): string { return hash('sha256',$s); }
 function token(): string { return bin2hex(random_bytes(24)); }
 function cookie(string $key, string $value, int $end): void {
-    setcookie($key,$value,['path'=>'/','expires'=>$end,'httponly'=>true,'secure'=>true,'samesite'=>'Strict']);
+    setcookie($key,$value,['path'=>BASE.'/','expires'=>$end,'httponly'=>true,'secure'=>true,'samesite'=>'Strict']);
 }
 function jump(string $where): never {
-    header('Location: '.$where,true,303);
+    header('Location: '.BASE.$where,true,303);
     exit;
 }
 function html(): void { header('Content-Type: text/html; charset=utf-8'); }
@@ -41,7 +48,7 @@ function prettyTime(int $time, string $format='d M, H:i'): string {
 
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','HEAD','POST'],true)) stop(405);
-$path=explode('?',$_SERVER['REQUEST_URI'],2)[0];
+$path=substr(explode('?',$_SERVER['REQUEST_URI'],2)[0],strlen(BASE));
 if ($path==='/robots.txt') exit("User-agent: *\nDisallow: /\n");
 if ($path==='/manage') jump('/manage/');
 $isOwnerPage=$path==='/manage/';

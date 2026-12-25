@@ -74,7 +74,7 @@ const Trace=(()=>{
  async function loadPage(site,p){
   const images=[];let y=0;
   for(let i=0;i<p.tiles;i++){
-   const r=await fetch('/manage/?'+new URLSearchParams({original:site,page:p.page,size:p.size,tile:i}));
+   const r=await fetch('?'+new URLSearchParams({original:site,page:p.page,size:p.size,tile:i}));
    if(!r.ok)throw Error('One of the original pictures could not be loaded.');
    const img=await createImageBitmap(await r.blob());images.push({img,y,h:img.height});y+=img.height;
   }
@@ -223,7 +223,7 @@ const Trace=(()=>{
     if(fit.score<.12)continue;
     const {cells,count}=measure(leak,fit);
     if(!count)continue;
-    const r=await fetch('/manage/',{method:'POST',body:new URLSearchParams({csrf,action:'trace',project:site,page:fit.page.page,size:fit.page.size,cells:JSON.stringify(cells)})});
+    const r=await fetch(location.pathname,{method:'POST',body:new URLSearchParams({csrf,action:'trace',project:site,page:fit.page.page,size:fit.page.size,cells:JSON.stringify(cells)})});
     if(!r.ok)throw Error('Your server could not check the picture. Reload this page and try again.');
     const {found}=await r.json(),here={found,matched:fit.score,page:fit.page.title,size:fit.page.size};
     if(found.length||here.matched>last.matched)last=here;

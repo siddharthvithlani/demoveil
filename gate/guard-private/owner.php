@@ -13,7 +13,7 @@ body{background:#f4f5fa}main{margin:34px auto 60px}header .brand{font-size:22px}
 <div class="kicker"><?= h($label) ?> · <?= $mode==='stream'?'Interactive':'Visual' ?> · <?= $id ?></div>
 <h2>One-time code</h2><div class="row"><code id="code"><?= $newCode ?></code><button type="button" id="copy">Copy code</button></div>
 <p>Share <strong id="url"></strong> and give the code separately. Save it now, before you refresh. It expires at <?= prettyTime($end) ?>.</p>
-<script>document.getElementById('url').textContent=location.origin+'/';
+<script>document.getElementById('url').textContent=location.origin+'<?= BASE ?>/';
 document.getElementById('copy').onclick=async function(){try{await navigator.clipboard.writeText(document.getElementById('code').textContent);this.textContent='Copied'}catch{this.textContent='Select and copy the code'}}</script>
 </section>
 <?php endif ?>
@@ -47,7 +47,7 @@ document.getElementById('copy').onclick=async function(){try{await navigator.cli
 <div class="row"><label class="ch"><input type="checkbox" name="approval" value="yes" checked>Ask me to approve the reviewer after login</label><button name="action" value="issue" <?= (!$projects&&!$proofs)?'disabled':'' ?>>Create code</button></div>
 <small>The name and invitation ID appear on every image the reviewer receives, and stay in the log.</small>
 </form></section>
-<section class="card"><div class="row"><h2>Current invitations</h2><a href="/manage/">Refresh</a></div>
+<section class="card"><div class="row"><h2>Current invitations</h2><a href="<?= BASE ?>/manage/">Refresh</a></div>
 <p>Status and alerts update every eight seconds. Revoking ends access at once. Robotic browsing pauses a review until you approve it again. <?= alertAddress()?'Alerts are also emailed to you.':'To get alerts by email, put your address in guard-private/alert-email.txt.' ?></p>
 <?php if(!limitRules()[1]): ?><p class="alert">limits.json has a mistake, so the default limits are used for that part.</p><?php endif ?>
 <div id="sessions">
@@ -80,10 +80,10 @@ function count(){const n=document.querySelectorAll('#alerts .pass').length;docum
 count();
 setInterval(async()=>{
  try{
- const text=await (await fetch('/manage/',{cache:'no-store'})).text();
+ const text=await (await fetch('<?= BASE ?>/manage/',{cache:'no-store'})).text();
  const page=new DOMParser().parseFromString(text,'text/html');
  if(page.getElementById('sessions'))for(const id of ['sessions','alerts'])document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
- else location.replace('/manage/');
+ else location.replace('<?= BASE ?>/manage/');
  count();
  }catch{}
 },8000);

@@ -18,7 +18,7 @@ Fill in this list first. `ACCOUNT` is your hosting username.
 
 | # | Value | Example | Where it goes |
 | --- | --- | --- | --- |
-| 1 | Login address | `https://demo.yourdomain.com` | Create it as a subdomain. This is the link you give clients. |
+| 1 | Login address | `https://demo.yourdomain.com` | Create it as a subdomain. A folder such as `https://yourdomain.com/review/` also works, but is less separate. See the note under step 3. This is the link you give clients. |
 | 2 | Private folder path | `/home/ACCOUNT/demoveil/guard-private` | The `$private` line in the public `index.php`, only if you use a different layout from step 3. |
 | 3 | Owner key | Made in step 2 | Your password manager. Its hash, `owner.sha256`, goes in `guard-private/`. |
 | 4 | PHP version | 8.2 or newer | Your hosting panel, for the login subdomain. |
@@ -28,7 +28,7 @@ Fill in this list first. `ACCOUNT` is your hosting username.
 For clickable pictures, your hosting needs:
 
 - PHP 8.2 or newer with the PDO SQLite and GD extensions, and WebP support in GD.
-- A subdomain with HTTPS.
+- A subdomain with HTTPS, or a folder of a website that has HTTPS.
 - A folder outside `public_html` that PHP can write to.
 - Apache or LiteSpeed with `.htaccess` rewriting.
 
@@ -59,6 +59,8 @@ These steps use cPanel names. Other panels have the same settings under similar 
 9. Delete the uploaded zip files from the server.
 10. Edit `guard-private/timezone.txt` to your time zone, such as `Europe/Paris`. Times show in UTC otherwise.
 11. Open your login address with `/manage/` on the end, such as `https://demo.yourdomain.com/manage/`. Sign in with your owner key.
+
+**No subdomain?** You can use a folder of an existing website instead. Put the two files from `02-login-public.zip` in a folder such as `public_html/review`, set the `$private` line in its `index.php` to value 2, and skip step 4. Your address is then `https://yourdomain.com/review/`, and the dashboard is at `https://yourdomain.com/review/manage/`. Turn off caching for that folder. A subdomain is safer, because other pages on the same address, such as a WordPress site, share its browser permissions. If that website is hacked, it could act in your dashboard. The interactive stream has not been tested in a folder.
 
 ## 4. Make pictures of your website
 

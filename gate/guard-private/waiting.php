@@ -19,9 +19,9 @@ h1{font-size:22px;margin:0 0 10px}p{color:#c6cbea;margin:0}
  const id=<?= json_encode($pass['id']) ?>;
  async function check(){
    try{
-     const r=await fetch('/check?id='+id+(navigator.webdriver?'&auto=1':''),{cache:'no-store'});
+     const r=await fetch('<?= BASE ?>/check?id='+id+(navigator.webdriver?'&auto=1':''),{cache:'no-store'});
      if(r.status===204)location.replace(location.href);
-     else if(r.status===403)location.replace('/?enter=1');
+     else if(r.status===403)location.replace('<?= BASE ?>/?enter=1');
    }catch{}
  }
  check();setInterval(check,5000);

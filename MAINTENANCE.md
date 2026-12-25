@@ -17,7 +17,7 @@ Run `python check-package.py PATH_TO_ZIP_OR_FOLDER`. It looks inside nested zips
 The tests are for a disposable copy of this folder. Run `python maintenance/keygen.py --layout` in it to make disposable keys. Run the tests as a normal user, because Chromium's sandbox does not start as root. You need PHP 8.2+ with PDO SQLite, GD WebP and cURL, Node 22+ and a compatible Chromium. In `stream/` run `npm install --omit=dev --offline --no-audit`. Set NODE_PATH to the absolute `stream/node_modules` directory and CHROME_BIN to the browser. Then run, from the top folder:
 
 - `node tests/trace.cjs`: invitation log and names on pictures
-- `node tests/hidden.cjs`: finding the reviewer from the hidden mark after erasing, cropping, resizing and recompressing (needs Chromium). Add `SIZE=phone` or `HARD=1` for more
+- `node tests/hidden.cjs`: finding the reviewer from the hidden mark after erasing, cropping, resizing and recompressing (needs Chromium). Add `SIZE=phone`, `HARD=1` or `SUBFOLDER=/review` for more
 - `node tests/limits.cjs --visual`: approval, limits and alerts with PHP alone
 - `node tests/inputs.cjs`, `node tests/watermark.cjs`, `node tests/e2e.cjs` and `node tests/limits.cjs --stream`: the optional stream. Do not run the last two at the same time.
 

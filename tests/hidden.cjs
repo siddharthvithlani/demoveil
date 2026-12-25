@@ -1,16 +1,21 @@
 // Makes leaked copies of Visual review pictures and checks that the dashboard still finds the reviewer.
 // Uses the sample website and loopback only. SIZE=phone tests the phone layout, HARD=1 adds damage it may not survive.
+// SUBFOLDER=/review tests an installation in a folder of a website.
 // EVERY=1 searches all pages. SITE and FOLDER test another picture folder, LEAKS saves the copies.
 const fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto'),child=require('child_process'),assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
-const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'dg-hidden-')),port=process.env.TEST_PORT||'18988',gate='http://127.0.0.1:'+port;
+const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'dg-hidden-')),port=process.env.TEST_PORT||'18988',folder=process.env.SUBFOLDER||'',gate='http://127.0.0.1:'+port+folder;
 const site=process.env.SITE||'sample',priv=dir+'/guard-private/',owner=crypto.randomBytes(16).toString('hex');
 fs.cpSync(root+'/gate',dir,{recursive:true,filter:f=>!f.includes('sqlite')});
 if(process.env.FOLDER)fs.cpSync(process.env.FOLDER,priv+'proofs/'+site,{recursive:true});
 fs.writeFileSync(priv+'owner.sha256',crypto.createHash('sha256').update(owner).digest('hex'));
 // The test loads every tile at once, which the normal limits would pause.
 fs.writeFileSync(priv+'limits.json','{"pages":[[9999,60]],"images":[[9999,60]]}');
-const server=child.spawn('php',['-S','127.0.0.1:'+port,'-t',dir+'/public',__dirname+'/test-router.php'],{stdio:['ignore','ignore','pipe'],env:{...process.env,PHP_CLI_SERVER_WORKERS:'3'}});
+if(folder){
+ fs.mkdirSync(dir+'/web');fs.renameSync(dir+'/public',dir+'/web'+folder);const f=dir+'/web'+folder+'/index.php';
+ fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace("dirname(__DIR__).'/guard-private'","dirname(__DIR__,2).'/guard-private'"));
+}
+const server=child.spawn('php',['-S','127.0.0.1:'+port,'-t',dir+(folder?'/web':'/public'),__dirname+'/test-router.php'],{stdio:['ignore','ignore','pipe'],env:{...process.env,PHP_CLI_SERVER_WORKERS:'3'}});
 let log='';server.stderr.on('data',d=>log+=d);
 (async()=>{
  let browser;
@@ -101,7 +106,7 @@ let log='';server.stderr.on('data',d=>log+=d);
   // An unmarked original must accuse nobody.
   if((await trace(page+' unmarked original',clean)).length){failed++;console.log('   ^ WRONG')}
  }
- const outside=await v.evaluate(async s=>[(await fetch(`/manage/?original=${s}&page=home&size=desktop&tile=0`)).headers.get('content-type'),(await fetch('/manage/?original=../..&page=x')).headers.get('content-type')],site);
+ const outside=await v.evaluate(async([s,f])=>[(await fetch(`${f}/manage/?original=${s}&page=home&size=desktop&tile=0`)).headers.get('content-type'),(await fetch(f+'/manage/?original=../..&page=x')).headers.get('content-type')],[site,folder]);
  for(const t of outside)assert.match(t,/html/); // The sign-in page, never an original.
  assert.doesNotMatch(log,/PHP (Warning|Fatal|Deprecated)|DemoVeil:/);
  assert.equal(failed,0,failed+' checks failed');

@@ -20,7 +20,7 @@ $('end').onclick=async()=>{
  if(!confirm('End this review? You will need another code to return.'))return;
  closeView('Closing session','Please wait.');
  try{
- const r=await fetch('/grant',{method:'POST',body:new URLSearchParams({csrf:config.csrf,id:config.id,tab,action:'end'})});
+ const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'grant',{method:'POST',body:new URLSearchParams({csrf:config.csrf,id:config.id,tab,action:'end'})});
  if(!r.ok&&r.status!==403)throw Error();ended();
  }catch{closeView('Connection lost','The server could not confirm closure. Reconnect to end the session.',true)}
 };
@@ -29,7 +29,7 @@ async function renew(){
  if(done||renewing)return;
  renewing=true;
  try{
-   const r=await fetch('/grant',{method:'POST',body:new URLSearchParams({csrf:config.csrf,id:config.id,tab,active:active?'yes':'no',auto:robotic?'yes':'no'}),signal:AbortSignal.timeout(9000)});
+   const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'grant',{method:'POST',body:new URLSearchParams({csrf:config.csrf,id:config.id,tab,active:active?'yes':'no',auto:robotic?'yes':'no'}),signal:AbortSignal.timeout(9000)});
    if(r.status===202){
      grant='';expires=0;queue=[];idle=Date.now();ctx.clearRect(0,0,canvas.width,canvas.height);
      if(started)message('Review paused','The owner needs to approve this review again before you can continue. This page will reconnect automatically.');

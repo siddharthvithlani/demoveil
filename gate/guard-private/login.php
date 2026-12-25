@@ -14,7 +14,7 @@
 <h1><?= $isOwnerPage?'Owner sign-in':'Private preview' ?></h1>
 <p><?= $isOwnerPage?'Manage invitations and end active sessions.':'Enter your one-time code in the browser you plan to use for the review.' ?></p>
 <?php if($error): ?><p class="alert" role="alert"><?= h($error) ?></p><?php endif ?>
-<form method="post" action="<?= $isOwnerPage?'/manage/':'/?enter=1' ?>">
+<form method="post" action="<?= BASE.($isOwnerPage?'/manage/':'/?enter=1') ?>">
 <?= $csrf ?><input type="hidden" name="action" value="login">
 <label for="key"><?= $isOwnerPage?'Owner key':'Access code' ?></label>
 <input type="<?= $isOwnerPage?'password':'text' ?>" name="key" id="key" autocomplete="<?= $isOwnerPage?'current-password':'off' ?>" spellcheck="false" autocapitalize="off" maxlength="90" required>
