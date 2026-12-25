@@ -1,0 +1,10 @@
+{
+  "name":"demoveil-stream",
+  "private":true,
+  "license":"SEE LICENSE IN LICENSE.md",
+  "version":"2.1.0",
+  "main":"app.js",
+  "engines":{"node":">=22"},
+  "scripts":{"start":"node app.js","check":"node check.js"},
+  "dependencies":{"playwright-core":"file:vendor/playwright-core-1.62.1.tgz"}
+}

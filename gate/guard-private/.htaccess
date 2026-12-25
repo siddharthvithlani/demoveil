@@ -1,0 +1,3 @@
+# Fallback only. Always store this directory outside every website's document root.
+Require all denied
+

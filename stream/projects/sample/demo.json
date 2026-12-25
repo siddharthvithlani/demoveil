@@ -1,0 +1,6 @@
+{
+  "name": "Sample site",
+  "blockForms": "form.send",
+  "ready": "SampleReady",
+  "mocks": { "/api/track": { "status": "Sample only: on its way" } }
+}

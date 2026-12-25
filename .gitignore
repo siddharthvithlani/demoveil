@@ -1,0 +1,17 @@
+node_modules/
+pictures/
+demoveil-*.zip
+new-keys/
+OWNER-KEY*
+pair.key
+owner.sha256
+stream-url.txt
+*.sqlite*
+.env*
+tests/run-*
+/*.png
+# Your own websites and their pictures. Only the sample belongs in a public repository.
+stream/projects/*
+!stream/projects/sample/
+gate/guard-private/proofs/*
+!gate/guard-private/proofs/sample/

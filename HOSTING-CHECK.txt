@@ -1,0 +1,15 @@
+Subject: Can my shared plan run a small private PHP site?
+
+I want to run a private demo site on its own subdomain. Could you confirm that my current plan has:
+
+1. PHP 8.2 or newer with the PDO SQLite and GD extensions, and WebP support in GD.
+2. A folder outside public_html that PHP can write to.
+3. HTTPS on a subdomain, and Apache or LiteSpeed URL rewriting through .htaccess.
+4. PHP mail(), for short alert messages to my own address. This one is optional.
+
+Please also tell me how to turn off page caching for that subdomain. Please do not change my plan or add paid services.
+
+-----
+Only if you want the optional interactive stream, also ask:
+
+5. Can I run one persistent Node.js 22 or 24 app on a second HTTPS subdomain? It must start headless Chromium with its sandbox on, including WebGL and the needed Linux libraries. If you supply Chromium, what is its path? Active use is about 4 to 7 requests a second and several hundred MB in 30 minutes. PHP then also needs cURL and a 45-second time limit.
