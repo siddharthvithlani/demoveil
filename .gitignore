@@ -15,3 +15,4 @@ stream/projects/*
 !stream/projects/sample/
 gate/guard-private/proofs/*
 !gate/guard-private/proofs/sample/
+gate/guard-private/sites/

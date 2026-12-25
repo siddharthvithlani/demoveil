@@ -10,7 +10,9 @@ define('BASE',(static function(): string {
 define('OWNER',(BASE===''?'__Host-':'__Secure-').'guardOwner');
 define('VIEWER',(BASE===''?'__Host-':'__Secure-').'guardViewer');
 define('FORM',(BASE===''?'__Host-':'__Secure-').'guardForm');
-const TTL = [30=>'30 minutes',120=>'2 hours',480=>'8 hours',1440=>'24 hours'];
+const TTL = [30=>'30 minutes',120=>'2 hours',480=>'8 hours',720=>'12 hours',1440=>'24 hours'];
+
+const MODES=['proof'=>'Visual','stream'=>'Interactive','site'=>'Real website'];
 
 function stop(int $status, string $message='Unavailable'): never {
     http_response_code($status);
@@ -53,13 +55,17 @@ if ($path==='/robots.txt') exit("User-agent: *\nDisallow: /\n");
 if ($path==='/manage') jump('/manage/');
 $isOwnerPage=$path==='/manage/';
 $root=$path==='/' || $path==='/index.php';
-if ($method==='POST' && !$isOwnerPage && !$root && $path!=='/grant') stop(405);
+require __DIR__.'/site.php';
+if ($method==='GET' && !$root && !$isOwnerPage) siteOpen(ltrim($path,'/'));
+// Requests from inside a real website carry no form token. Its same-site session cookie and the Origin check cover them.
+$inside=$method==='POST' && !$isOwnerPage && !$root && $path!=='/grant';
+if ($inside && strcasecmp($_SERVER['HTTP_ORIGIN']??'','https://'.$_SERVER['HTTP_HOST'])!==0) stop(403);
 if (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && $_SERVER['HTTP_SEC_FETCH_SITE']==='cross-site' && !$root && !$isOwnerPage) stop(403);
 $nonce=$_COOKIE[FORM]??'';
-if ($method==='POST') {
+if ($method==='POST' && !$inside) {
     if (!$nonce || !hash_equals($nonce,field('csrf')) ||
         (isset($_SERVER['HTTP_ORIGIN']) && strcasecmp($_SERVER['HTTP_ORIGIN'],'https://'.$_SERVER['HTTP_HOST'])!==0)) stop(403,'Refresh this page and try again.');
-} elseif (!preg_match('/^[0-9a-f]{48}$/D',$nonce) && ($root || $isOwnerPage)) {
+} elseif ($method!=='POST' && !preg_match('/^[0-9a-f]{48}$/D',$nonce) && ($root || $isOwnerPage)) {
     $nonce=token();
     cookie(FORM,$nonce,time()+86400);
 }
@@ -77,11 +83,12 @@ require __DIR__.'/bridge.php';
 require __DIR__.'/proofs.php';
 $now=time();
 require __DIR__.'/limits.php';
+require __DIR__.'/device.php';
 $ownerKey=is_file(__DIR__.'/owner.sha256')?trim((string)file_get_contents(__DIR__.'/owner.sha256')):'';
 if (!preg_match('/^[a-f0-9]{64}$/D',$ownerKey)) stop(503,'Setup is not finished. Owner: add owner.sha256 to the private folder.');
 $adminHash=digest($ownerKey.($_COOKIE[OWNER]??''));
 $admin=$isOwnerPage && sql('SELECT 1 FROM admins WHERE session=? AND expires>?',[$adminHash,$now])->fetchColumn();
-$action=$method==='POST' ? field('action') : '';
+$action=$method==='POST' && !$inside ? field('action') : '';
 $error='';
 $newCode='';
 if ($action==='login' && ($root || $isOwnerPage)) {
@@ -137,6 +144,7 @@ if ($isOwnerPage) {
     }
     sql('DELETE FROM passes WHERE expires<=?',[$now]);
     tidyLimits();
+    sql('DELETE FROM devices WHERE pass NOT IN (SELECT id FROM passes)');
     if($action==='test'){
         $result=control('test');
         if($result['ok'])sql('INSERT OR REPLACE INTO checks VALUES(?,?)',[$deployment,json_encode($result['projects'])]);
@@ -144,11 +152,12 @@ if ($isOwnerPage) {
     }
     $projects=readyProjects();
     $proofs=proofProjects();
+    $sites=siteProjects();
     if ($action==='issue') {
         $mode=field('mode'); $label=field('label'); $duration=(int)field('ttl');
         $project=field('project');
-        if (!isset(TTL[$duration]) || !in_array($mode,['proof','stream'],true) ||
-            !in_array($project,$mode==='stream'?$projects:array_keys($proofs),true) || !preg_match('/^[A-Za-z0-9 ._()-]{1,32}$/D',$label)) stop(400,'Check the reviewer name, mode, website and duration.');
+        if (!isset(TTL[$duration]) || !isset(MODES[$mode]) ||
+            !in_array($project,match($mode){'stream'=>$projects,'site'=>array_keys($sites),default=>array_keys($proofs)},true) || !preg_match('/^[A-Za-z0-9 ._()-]{1,32}$/D',$label)) stop(400,'Check the reviewer name, mode, website and duration.');
         $id=strtoupper(bin2hex(random_bytes(5)));
         $code=strtoupper(bin2hex(random_bytes(10)));
         $end=$now+$duration*60;
@@ -163,16 +172,29 @@ if ($isOwnerPage) {
 $viewer=digest($_COOKIE[VIEWER]??'');
 $pass=sql('SELECT * FROM passes WHERE session=? AND expires>?',[$viewer,$now])->fetch(PDO::FETCH_ASSOC);
 if (!$pass || ($root && isset($_GET['enter']))) {
+    // After access ends, ask the browser to drop the website files that it kept.
+    if (!$pass && $path==='/check' && isset($_COOKIE[VIEWER])) header('Clear-Site-Data: "cache"');
     if (!$root || isset($_GET['tile'])) stop(403,'Private preview. Open the invitation first.');
     require __DIR__.'/login.php';
     exit;
 }
 if ($path==='/check') {
     if (!hash_equals($pass['id'],param('id'))) stop(403);
+    if ($pass['mode']==='site') deviceCheck($pass,$method);
+    if ($method==='POST') stop(405);
     if (param('auto')==='1') checkTool($pass,true);
     if (param('auto')==='clicks' && $pass['approved']) pauseReview($pass,'clicks');
     stop($pass['approved']?204:202,'');
 }
+if ($pass['mode']==='site') {
+    checkTool($pass,false);
+    if ($pass['approved'] && deviceReady($pass)) serveSite($pass,$path,$method);
+    // Only a page visit gets the waiting page. Files and data get nothing.
+    if ($method==='POST' || !in_array(siteWants(),['','document'],true) || !in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),['','html','htm'],true)) stop(403);
+    require __DIR__.'/waiting.php';
+    exit;
+}
+if ($inside) stop(405);
 if ($pass['mode']==='proof') {
     if (!$root) stop(403);
     checkTool($pass,false);

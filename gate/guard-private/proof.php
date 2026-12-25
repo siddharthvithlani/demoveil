@@ -16,7 +16,7 @@ if (isset($_GET['tile'])) {
     $im=imagecreatefromwebp($stem.'-'.$i.'.webp');
     if (!$im) stop(503);
     require __DIR__.'/mark.php';
-    require __DIR__.'/hidden.php';
+    require_once __DIR__.'/hidden.php';
     paintHidden($im,$pass['id'],hiddenPlace((string)$pass['project'],$page,$layout,(int)$i));
     paintMarks($im,$pass['label'],$pass['id'],$layout,(int)$i);
     header('Content-Type: image/webp');

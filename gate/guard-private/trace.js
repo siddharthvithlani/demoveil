@@ -126,11 +126,15 @@ const Trace=(()=>{
     await pause();
    }
   }
-  // The best few places that really differ from each other.
+  // Leave out near copies of a better place.
   const best=[];
-  for(const f of mine.sort((a,b)=>b.score-a.score))if(best.length<5&&!best.some(o=>Math.abs(o.scale/f.scale-1)<.08&&Math.hypot(o.cx-f.cx,o.cy-f.cy)<page.width*.06))best.push(f);
-  return best;
+  for(const f of mine.sort((a,b)=>weight(leak,b)-weight(leak,a)))if(!best.some(o=>Math.abs(o.scale/f.scale-1)<.08&&Math.hypot(o.cx-f.cx,o.cy-f.cy)<page.width*.06))best.push(f);
+  return pick(leak,best,4,3);
  }
+ // A small patch matches many places by chance, so a match counts for more the larger the area it covers.
+ const weight=(leak,f)=>f.score*Math.sqrt(leak.width*leak.height)*f.scale/f.page.width*WIDE;
+ // The heaviest matches, plus the closest ones, which is where a small crop shows up.
+ const pick=(leak,fits,heavy,close)=>[...new Set([...[...fits].sort((a,b)=>weight(leak,b)-weight(leak,a)).slice(0,heavy),...[...fits].sort((a,b)=>b.score-a.score).slice(0,close)])];
  const at=(m,x,y)=>{
   const a=Math.floor(x),b=Math.floor(y);
   if(a<0||b<0||a+1>=m.w||b+1>=m.h)return NaN;
@@ -163,11 +167,13 @@ const Trace=(()=>{
    }
   }
   let move=2/k,zoom=2*move/Math.max(60,leak.width*fit.scale);
-  while(move>.12/k){
+  // Stays near the starting point: a wrong place can otherwise shrink the picture without end.
+  const first=now,near=f=>Math.abs(f.sx/first.sx-1)<.05&&Math.abs(f.sy/first.sy-1)<.05;
+  for(let turns=0;move>.12/k&&turns<60;turns++){
    let better=false;
    for(const [a,b,c,d] of [[1,1,0,0],[-1,-1,0,0],[0,0,1,0],[0,0,-1,0],[0,0,0,1],[0,0,0,-1],[1,0,0,0],[-1,0,0,0],[0,1,0,0],[0,-1,0,0]]){
-    const f={sx:now.sx*(1+a*zoom),sy:now.sy*(1+b*zoom),cx:now.cx+c*move,cy:now.cy+d*move},v=score(f);
-    if(v>value+1e-6){now=f;value=v;better=true}
+    const f={sx:now.sx*(1+a*zoom),sy:now.sy*(1+b*zoom),cx:now.cx+c*move,cy:now.cy+d*move},v=near(f)?score(f):0;
+    if(v>value+1e-5){now=f;value=v;better=true}
    }
    if(!better){move/=2;zoom/=2}
   }
@@ -217,7 +223,7 @@ const Trace=(()=>{
   let last={found:[],matched:false};
   // Lines up the likeliest places exactly, then asks the server about each.
   const check=async fits=>{
-   for(const [across,keep] of [[320,4],[720,3]]){fits=fits.map(f=>refine(leak,f,Math.min(across,f.page.width))).sort((a,b)=>b.score-a.score).slice(0,keep);await pause()}
+   for(const [across,keep] of [[320,2],[720,1]]){fits=pick(leak,fits.map(f=>refine(leak,f,Math.min(across,f.page.width))),keep,keep);await pause()}
    for(let fit of fits){
     fit=refine(leak,fit,fit.page.width);await pause();
     if(fit.score<.12)continue;
@@ -230,36 +236,49 @@ const Trace=(()=>{
     if(found.length)return true;
    }
   };
-  const list=traceSites[site].pages.filter(p=>!only||p.page===only),later=[];
+  const list=traceSites[site].pages.filter(p=>!only||p.page===only);
   for(let i=0;i<list.length;i++){
    progress(`Comparing with page ${i+1} of ${list.length}`);
-   const fits=await search(leak,await loadPage(site,list[i]));
-   if(fits[0]?.score>.5){if(await check(fits))return last}else later.push(...fits);
+   if(await check(await search(leak,await loadPage(site,list[i]))))return last;
   }
-  progress('Looking closer');
-  await check(later.sort((a,b)=>b.score-a.score).slice(0,8));
   return last;
  }
- return {run};
+ return {run,gray,fft2};
 })();
 (()=>{
- const $=id=>document.getElementById(id),site=$('leaksite'),page=$('leakpage');
- for(const [id,s] of Object.entries(traceSites))site.add(new Option(s.name,id));
- const list=()=>{page.replaceChildren(new Option('Search every page',''));const seen=new Set();for(const p of traceSites[site.value].pages)if(!seen.has(p.page)){seen.add(p.page);page.add(new Option(p.title,p.page))}};
- site.onchange=list;list();
+ const $=id=>document.getElementById(id),site=$('leaksite'),page=$('leakpage'),pictures=Object.entries(traceSites);
+ if(pictures.length){
+  for(const [id,s] of pictures)site.add(new Option(s.name,id));
+  const list=()=>{page.replaceChildren(new Option('Search every page',''));const seen=new Set();for(const p of traceSites[site.value].pages)if(!seen.has(p.page)){seen.add(p.page);page.add(new Option(p.title,p.page))}};
+  site.onchange=list;list();
+ }
  $('leakgo').onclick=async()=>{
-  const file=$('leak').files[0],out=$('leakfound'),status=$('leakstatus');
+  const file=$('leak').files[0],out=$('leakfound'),status=$('leakstatus'),csrf=$('trace').closest('main').querySelector('[name=csrf]').value;
+  const kind=document.querySelector('[name=leakkind]:checked')?.value??(pictures.length?'pictures':'screen');
   out.replaceChildren();
   if(!file){status.textContent='Choose a picture first.';return}
   $('leakgo').disabled=true;
   const say=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;out.append(e)};
+  const people=found=>{for(const f of found){say('h2',f.name);say('p',`${f.id} · created ${f.created||'before the log'} · ${f.ended} · score ${f.score} (6 or more is a match)`)}};
+  const progress=t=>status.textContent=t;
   try{
-   const r=await Trace.run(file,site.value,page.value,document.querySelector('#trace').closest('main').querySelector('[name=csrf]').value,t=>status.textContent=t);
+   if(kind==='screen'){
+    let found=[];
+    for(const fit of await ScreenTrace.run(file,screenShared,progress)){
+     const r=await fetch(location.pathname,{method:'POST',body:new URLSearchParams({csrf,action:'trace',screen:fit.cells})});
+     if(!r.ok)throw Error('Your server could not check the picture. Reload this page and try again.');
+     ({found}=await r.json());
+     if(found.length)break;
+    }
+    people(found);
+    say(found.length?'small':'p',found.length?'This shows whose invitation the screen belonged to, not who passed the picture on.':'No hidden mark could be read. Use the original screenshot file if you can. This cannot read a photo taken of a screen, a very small or redrawn picture, or a screenshot from before the hidden screen mark was installed.'+(pictures.length?' If it shows a clickable pictures demo, choose that above.':''));
+   }else{
+    const r=await Trace.run(file,site.value,page.value,csrf,progress);
+    people(r.found);
+    if(r.found.length)say('small',`Found on the ${r.page} page, ${r.size} layout. `+(r.found.length>1?'More than one invitation was found, so pictures from several reviewers were probably combined.':'This shows whose invitation the picture came from, not who passed it on.'));
+    else say('p',r.matched>.5?`The picture matches the ${r.page} page, but no reviewer's hidden mark could be read. It may be too small, too blurred, redrawn, or not from a demo.`:'The picture could not be matched to a page of this website. Try choosing the page, or crop away anything that is not part of the demo.');
+   }
    status.textContent='Finished';
-   if(r.found.length){
-    for(const f of r.found){say('h2',f.name);say('p',`${f.id} · created ${f.created||'before the log'} · ${f.ended} · score ${f.score} (6 or more is a match)`)}
-    say('small',`Found on the ${r.page} page, ${r.size} layout. `+(r.found.length>1?'More than one invitation was found, so pictures from several reviewers were probably combined.':'This shows whose invitation the picture came from, not who passed it on.'));
-   }else say('p',r.matched>.5?`The picture matches the ${r.page} page, but no reviewer's hidden mark could be read. It may be too small, too blurred, redrawn, or not from a demo.`:'The picture could not be matched to a page of this website. Try choosing the page, or crop away anything that is not part of the demo.');
   }catch(e){status.textContent=e.message}
   finally{$('leakgo').disabled=false}
  };

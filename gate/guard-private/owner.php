@@ -10,7 +10,7 @@ body{background:#f4f5fa}main{margin:34px auto 60px}header .brand{font-size:22px}
 <form method="post"><?= $csrf ?><button class="sub" name="action" value="logout">Sign out</button></form></header>
 <?php if($newCode): ?>
 <section class="card new" role="status">
-<div class="kicker"><?= h($label) ?> · <?= $mode==='stream'?'Interactive':'Visual' ?> · <?= $id ?></div>
+<div class="kicker"><?= h($label) ?> · <?= MODES[$mode] ?> · <?= $id ?></div>
 <h2>One-time code</h2><div class="row"><code id="code"><?= $newCode ?></code><button type="button" id="copy">Copy code</button></div>
 <p>Share <strong id="url"></strong> and give the code separately. Save it now, before you refresh. It expires at <?= prettyTime($end) ?>.</p>
 <script>document.getElementById('url').textContent=location.origin+'<?= BASE ?>/';
@@ -39,13 +39,14 @@ document.getElementById('copy').onclick=async function(){try{await navigator.cli
 <div class="grid">
 <?php if($stream!==''): ?><label class="choice"><input type="radio" name="mode" value="stream" required <?= $projects?'checked':'disabled' ?>><span>Interactive stream<small>Review the working site remotely. The viewer receives watermarked frames. Five minutes of inactivity ends access.</small></span></label><?php endif ?>
 <label class="choice"><input type="radio" name="mode" value="proof" required <?= !$proofs?'disabled':($projects?'':'checked') ?>><span>Clickable pictures<small>Browse desktop and phone images with page links. No live controls.<?= !$proofs?' Add pictures with maintenance/capture.cjs, and turn on GD with WebP.':'' ?></small></span></label>
+<?php if($sites): ?><label class="choice"><input type="radio" name="mode" value="site" required <?= !$projects&&!$proofs?'checked':'' ?>><span>Real website, approved device only<small>The original site with every animation, on the one device you approve. That person receives the real code and can save it. Use it only for someone you trust.</small></span></label><?php endif ?>
 </div>
 <div class="formrow">
 <label>Reviewer name<input name="label" required maxlength="32" pattern="[a-zA-Z0-9 ._\(\)\-]{1,32}" placeholder="e.g. Asha Rao" title="Use English letters, numbers, spaces, periods, parentheses, underscores or hyphens"></label>
-<label>Website<select name="project"><?php foreach(array_unique([...$projects,...array_keys($proofs)]) as $p): ?><option value="<?= h($p) ?>" data-modes="<?= in_array($p,$projects,true)?'stream ':'' ?><?= isset($proofs[$p])?'proof':'' ?>"><?= h(projectName($p)) ?></option><?php endforeach ?></select></label>
+<label>Website<select name="project"><?php foreach(array_unique([...$projects,...array_keys($proofs),...array_keys($sites)]) as $p): ?><option value="<?= h($p) ?>" data-modes="<?= in_array($p,$projects,true)?'stream ':'' ?><?= isset($proofs[$p])?'proof ':'' ?><?= isset($sites[$p])?'site':'' ?>"><?= h(projectName($p)) ?></option><?php endforeach ?></select></label>
 <label>Access duration<select name="ttl"><?php foreach(TTL as $n=>$v): ?><option value="<?= $n ?>"><?= $v ?></option><?php endforeach ?></select></label></div>
-<div class="row"><label class="ch"><input type="checkbox" name="approval" value="yes" checked>Ask me to approve the reviewer after login</label><button name="action" value="issue" <?= (!$projects&&!$proofs)?'disabled':'' ?>>Create code</button></div>
-<small>The name and invitation ID appear on every image the reviewer receives, and stay in the log.</small>
+<div class="row"><label class="ch"><input type="checkbox" name="approval" value="yes" checked>Ask me to approve the reviewer after login</label><button name="action" value="issue" <?= (!$projects&&!$proofs&&!$sites)?'disabled':'' ?>>Create code</button></div>
+<small>The name and invitation ID stay in the log. They also appear on every image, except in the real website.</small>
 </form></section>
 <section class="card"><div class="row"><h2>Current invitations</h2><a href="<?= BASE ?>/manage/">Refresh</a></div>
 <p>Status and alerts update every eight seconds. Revoking ends access at once. Robotic browsing pauses a review until you approve it again. <?= alertAddress()?'Alerts are also emailed to you.':'To get alerts by email, put your address in guard-private/alert-email.txt.' ?></p>
@@ -59,7 +60,7 @@ $paused=$pending&&in_array($row['id'],array_column(array_filter($alerts,fn($a)=>
 $status=!$row['used']?'Unused':($pending?($paused?'Paused':'Needs approval'):(!$streamMode?'Opened':($row['activity']&&$row['activity']<=$now-300?'Idle timeout':($row['seen']>$now-14?'Viewer connected':'Claimed'))));
 ?>
 <div class="row pass"><div><strong><?= h($row['label']) ?></strong>
-<small><?= $row['id'] ?> · <?= $streamMode?'Stream':'Visual' ?> · <?= h(projectName((string)$row['project'])) ?></small></div>
+<small><?= $row['id'] ?> · <?= MODES[$row['mode']] ?> · <?= h(projectName((string)$row['project'])) ?></small></div>
 <div><span class="tag"><?= $status ?></span><small>Ends <?= prettyTime($row['expires']) ?></small></div>
 <form method="post" onsubmit="return event.submitter.value!=='revoke'||confirm('Revoke this invitation now?')"><?= $csrf ?>
 <input type="hidden" name="id" value="<?= $row['id'] ?>"><?php if($pending): ?><button name="action" value="approve">Approve</button> <?php endif ?><button class="sub revoke" name="action" value="revoke">Revoke</button></form></div>
@@ -69,9 +70,9 @@ $status=!$row['used']?'Unused':($pending?($paused?'Paused':'Needs approval'):(!$
 </main>
 <script>
 function mode(){
- const proof=document.querySelector('[value=proof]').checked;
+ const chosen=document.querySelector('[name=mode]:checked')?.value??'proof';
  const list=document.querySelector('[name=project]');
- for(const o of list.options)o.hidden=o.disabled=!o.dataset.modes.split(' ').includes(proof?'proof':'stream');
+ for(const o of list.options)o.hidden=o.disabled=!o.dataset.modes.split(' ').includes(chosen);
  if(list.selectedOptions[0]?.disabled)list.value=[...list.options].find(o=>!o.disabled)?.value??'';
 }
 document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=mode);mode();

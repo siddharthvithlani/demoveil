@@ -1,6 +1,6 @@
 # DemoVeil 2.1 beta  |  Setup
 
-DemoVeil shows a client your website without giving them the website. The client enters a one-time code and clicks through watermarked pictures of your pages. The pictures come from your server. Your HTML, CSS, JavaScript and original images are never sent, so cloning plugins, dev tools and "save page" have nothing to copy.
+DemoVeil shows a client your website without giving them the website. The client enters a one-time code and clicks through watermarked pictures of your pages. The pictures come from your server. In this mode, your HTML, CSS, JavaScript and original images are never sent, so cloning plugins, dev tools and "save page" have nothing to copy.
 
 It works with any website and needs only ordinary PHP hosting.
 
@@ -10,7 +10,7 @@ It works with any website and needs only ordinary PHP hosting.
 
 **DemoVeil's code can be public. Your keys and pictures cannot.** Every installation makes its own keys. Never commit `new-keys`, `owner.sha256`, `pair.key`, `stream-url.txt`, a database, or a client's website or pictures to GitHub. The included `.gitignore` leaves them out.
 
-This is a beta. It was tested on a local computer only. It has not been tested on a hosting account.
+This is a beta. It was tested on local computers and has run on only one shared hosting account.
 
 ## Values you need
 
@@ -89,6 +89,25 @@ The tool follows the links from the first page and photographs each page for des
 
 A `demo.json` file in the website folder is optional. It can hold `"ready"`, the name of a global that the first page sets when its 3D scene is ready, and `"mocks"`, fixed sample answers for server addresses. See `stream/projects/sample/demo.json`.
 
+## Optional: show the real website on one approved device
+
+Pictures have no animations. If the website has to look and move exactly like the original, you can send the real files to one approved device instead.
+
+**The approved person receives the real code.** They can save the pages, scripts, styles and images with ordinary browser tools and rebuild the look. This mode limits who gets that chance, for how long, and leaves a record. It does not make the code uncopyable. Use it for someone you trust, and use pictures for everyone else.
+
+1. Put the website in `guard-private/sites/client-two/files/`, with its `index.html` directly inside.
+2. Beside `files`, create `site.json` with `{"name":"Client Two"}`.
+3. In the dashboard, choose **Real website, approved device only**. It needs the PHP OpenSSL extension.
+
+- Every page, file and server call needs a valid invitation, your approval and the approved device. Direct addresses give error 403. Without approval, nothing is sent.
+- The device makes a key that cannot be exported and signs a new challenge every 10 seconds. A session copied to another device can only work in the same kind of browser and for up to 90 seconds after the last signature.
+- Revoke and expiry stop every request at once. An open page closes at its next check, normally within 10 seconds.
+- The review pauses when a script in the page collects files, when another device tries the invitation, or when pages are opened too fast (`site` in `limits.json`: 8 pages in 20 seconds, 15 in a minute or 60 in 10 minutes).
+- Each page also gets a layer over the whole screen, too faint to see, that differs for each invitation. It lets the dashboard trace a screenshot. It does not catch clicks.
+- Files work with relative addresses. In a folder, addresses that start with `/` are corrected in HTML and CSS, but not inside scripts.
+- `site.json` can also hold `"allow"`, a list of outside addresses such as `["https://fonts.googleapis.com"]`, and `"fetch"`, a list of file paths that the website's own scripts load, such as `["assets/models/"]`.
+- Code that must stay secret has to run on the server. An optional `hooks.php` beside `files` returns `['api'=>['api/plan.php'=>function(array $visitor){...}]]`. A `'file'` function there can change HTML, CSS and scripts for each invitation, using `$visitor['mark']`. The invitation log shows each `mark`.
+
 ## 5. Try it before inviting your client
 
 1. In the dashboard, enter your name, choose the website and create a 30-minute code.
@@ -117,7 +136,9 @@ A review pauses when browsing looks robotic. The dashboard shows an alert, and t
 
 ## Tracing a leaked image
 
-Every picture carries two marks: the reviewer's name and ID, printed across it, and a hidden pattern of slightly lighter and darker cells.
+For a screenshot of the **real website** mode, open **Trace a leaked picture**, choose **Screenshot of a real website demo** if you are asked, and choose the file. No website, page or original is needed. In tests in Chromium it still named the right person after JPEG at quality 35, shrinking to 40%, a crop of 400 by 300 pixels and a turn of 1 degree. It cannot read a photo taken of a screen, a redrawn picture, or a page whose layer was removed. A menu or dialog that fills the screen can hide the mark.
+
+The rest of this section is about clickable pictures. Every picture carries two marks: the reviewer's name and ID, printed across it, and a hidden pattern of slightly lighter and darker cells.
 
 1. Read the name or the 10-character ID. Any one mark is enough. In the dashboard, open **Invitation log** and search for it. Ended, revoked and expired invitations stay there.
 2. If the name was painted over or cropped out, open **Trace a leaked picture** in the dashboard. Choose the picture and the website, and the page if you know it. It names the invitation, or says that it cannot tell. It takes a few seconds for one page, and longer for every page.
@@ -141,7 +162,7 @@ What the marks do not stop, including for someone who has read this source code:
 
 ## Good to know
 
-- The timer starts when you create a code. The first browser to use a code claims it.
+- The timer starts when you create a code, not when the client signs in or when you approve. The first browser to use a code claims it.
 - Revoking or expiry stops new pictures at once. Pictures already on the reviewer's screen or saved by them stay with them.
 - The login database keeps a permanent log of every invitation: name, ID, type, project, and when it was created, used, last seen and ended. It also stores this installation's random watermark key, expiration times, session and code hashes, activity timestamps, an approval flag, and temporary hashed IP counters. The renderer receives the reviewer name, ID and user input. The name is printed on every image, so tell reviewers. Use fictitious data in the demo. Hosting logs and any third-party analytics configured by the host require separate review. It also records page and picture request times until the invitation ends, and alerts for 30 days.
 - To replace keys, follow MAINTENANCE.md.

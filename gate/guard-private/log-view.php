@@ -16,7 +16,7 @@ $when=static fn(?int $t): string => $t?prettyTime($t,'d M Y, H:i'):'Not recorded
 <table class="log"><thead><tr><th>Reviewer</th><th>Review</th><th>Created</th><th>Code used</th><th>Ended</th></tr></thead><tbody>
 <?php foreach(array_slice($log,0,200) as $row): ?>
 <tr><td><strong><?= h($row['label']) ?></strong><small><?= h($row['id']) ?></small></td>
-<td><?= $row['mode']==='stream'?'Interactive':'Visual' ?><small><?= h(projectName((string)$row['project'])) ?></small></td>
+<td><?= MODES[$row['mode']] ?><small><?= h(projectName((string)$row['project'])) ?></small><?php if($row['mode']==='site'): ?><details><summary>Hidden mark</summary><small><?= siteMark($row['id']) ?></small></details><?php endif ?></td>
 <td><?= $when($row['created']) ?></td>
 <td><?= $row['claimed']?$when($row['claimed']):'Never' ?></td>
 <td><?= $row['ended']?h((string)$row['reason']).'<small>'.$when($row['ended']).'</small>':'Still open' ?></td></tr>

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 // Each rule is [count, seconds]: reaching the count within that time pauses the review.
 // These defaults are public. Set your own in limits.json, which stays private to the installation.
-const LIMITS = ['pages'=>[[5,20],[7,60],[30,600]],'images'=>[[90,60],[400,86400]]];
+const LIMITS = ['pages'=>[[5,20],[7,60],[30,600]],'images'=>[[90,60],[400,86400]],'site'=>[[8,20],[15,60],[60,600]]];
 const REASONS = [
     'pages'=>'Opened pages faster than a person normally reads them',
     'clicks'=>'Clicked in several places without moving the mouse between them',
     'tool'=>'The browser identified itself as an automation tool',
     'direct'=>'Requested page images without opening the page',
+    'site'=>'Opened pages faster than a person normally reads them',
+    'collect'=>'Tried to collect the website files with a script or tool',
+    'device'=>'Someone tried to use this invitation on another device',
     'images'=>'Loaded more page images than this installation allows',
 ];
 $db->exec("CREATE TABLE IF NOT EXISTS visits(pass TEXT, page TEXT, layout TEXT, kind TEXT, round INTEGER, at INTEGER);
@@ -101,6 +104,17 @@ function watchVisit(array &$pass): void {
     foreach(limitRules()[0][$kind] as [$count,$seconds]){
         $n=(int)sql('SELECT COUNT(*) FROM visits WHERE pass=? AND kind=? AND round=? AND at>?',[$id,$kind,$round,$now-$seconds])->fetchColumn();
         if($n>=$count){pauseReview($pass,$kind);return;}
+    }
+}
+// Real website: counts pages only, because one page can load any number of files.
+function watchSite(array &$pass, string $page): void {
+    global $now;
+    $round=approvalRound($pass['id']);
+    sql('INSERT INTO visits VALUES(?,?,?,?,?,?)',[$pass['id'],$page,'','site',$round,$now]);
+    foreach(limitRules()[0]['site'] as [$count,$seconds]){
+        // Opening the same page again, such as a refresh, is counted once.
+        $n=(int)sql("SELECT COUNT(DISTINCT page||' '||(at/?)) FROM visits WHERE pass=? AND kind='site' AND round=? AND at>?",[$seconds>60?60:$seconds,$pass['id'],$round,$now-$seconds])->fetchColumn();
+        if($n>=$count){pauseReview($pass,'site');return;}
     }
 }
 // Interactive stream: the renderer sees every click and page. It reports to this server directly.

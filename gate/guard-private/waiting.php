@@ -11,9 +11,10 @@ body{margin:0;min-height:100svh;display:grid;place-items:center;background:#1012
 main{width:min(420px,90%);padding:30px 22px;border-radius:20px;background:#1b1e43;text-align:center}
 h1{font-size:22px;margin:0 0 10px}p{color:#c6cbea;margin:0}
 </style></head>
-<body><main role="status"><h1><?= $again?'Review paused':'Waiting for approval' ?></h1>
-<p><?= $again?'The owner needs to approve this review again before you can continue.':'The owner can now approve your review.' ?> This page will open automatically.</p>
+<body><main role="status"><h1><?= $pass['approved']?'One moment':($again?'Review paused':'Waiting for approval') ?></h1>
+<p id="note"><?= $again && !$pass['approved']?'The owner needs to approve this review again before you can continue.':($pass['approved']?'Checking this device.':'The owner can now approve your review.') ?> This page will open automatically.</p>
 <noscript><p>Refresh this page after the owner approves.</p></noscript></main>
+<?php if($pass['mode']==='site'){ deviceScript($pass,'door'); exit('</body></html>'); } ?>
 <script>
 (()=>{
  const id=<?= json_encode($pass['id']) ?>;

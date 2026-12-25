@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NAME = 'demoveil-2.1'
 SKIP = re.compile(r'(^|/)(node_modules|new-keys|run-[^/]*|\.git)/|(^|/)(pair\.key|owner\.sha256|stream-url\.txt|OWNER-KEY[^/]*|[^/]*\.sqlite[^/]*|\.env[^/]*)$')
-OWN = re.compile(r'^(stream/projects|gate/guard-private/proofs)/(?!sample/)')
+OWN = re.compile(r'^((stream/projects|gate/guard-private/proofs)/(?!sample/)|gate/guard-private/sites/)')
 TOP = ['README.md', 'LICENSE.md', 'NOTICE', 'START-HERE.md', 'HOSTING-CHECK.txt', 'MAINTENANCE.md', '.gitignore', 'gate', 'maintenance', 'stream', 'tests']
 
 

@@ -20,5 +20,5 @@ function proofProjects(): array {
     return $found;
 }
 function projectName(string $id): string {
-    return proofSite($id)['name'] ?? ucwords(str_replace('-',' ',$id));
+    return proofSite($id)['name'] ?? siteSettings($id)['name'] ?? ucwords(str_replace('-',' ',$id));
 }
